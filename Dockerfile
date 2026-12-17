@@ -2,6 +2,10 @@ FROM node:24-alpine AS base
 
 FROM base AS deps
 WORKDIR /app
+ARG NPM_REGISTRY=https://repo.huaweicloud.com/repository/npm/
+ARG NODE_DISTURL=https://repo.huaweicloud.com/nodejs
+ENV npm_config_registry=$NPM_REGISTRY \
+    NODEJS_ORG_MIRROR=$NODE_DISTURL
 COPY package.json package-lock.json ./
 COPY server/package.json ./server/
 COPY client/package.json ./client/
