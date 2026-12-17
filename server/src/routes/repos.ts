@@ -47,7 +47,7 @@ router.post('/', async (req: Request, res: Response) => {
     res.status(201).json(repo);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     if (error instanceof Error) {
       if (error.message === 'Repository already exists') {
@@ -69,7 +69,7 @@ router.put('/:id', async (req: Request, res: Response) => {
     res.json(repo);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     if (error instanceof Error && error.message === 'Repository not found') {
       return res.status(404).json({ error: error.message });

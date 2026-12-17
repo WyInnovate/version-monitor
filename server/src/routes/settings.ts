@@ -7,7 +7,7 @@ import { refreshGlobalCronSchedule } from '../services/scheduler';
 
 const router = Router();
 
-const updateSettingsSchema = z.record(z.string());
+const updateSettingsSchema = z.record(z.string(), z.string());
 
 router.get('/', async (_req: Request, res: Response) => {
   try {
@@ -71,7 +71,7 @@ router.put('/', async (req: Request, res: Response) => {
     res.json(settingsMap);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors });
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
     }
     res.status(500).json({ error: 'Failed to update settings' });
   }

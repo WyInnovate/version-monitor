@@ -1,11 +1,11 @@
-import cron from 'node-cron';
+import cron, { ScheduledTask } from 'node-cron';
 import { db } from '../db';
 import { repositories, Repository, settings } from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { getLatestRelease } from './github';
 import { sendNotification, sendBatchNotification } from './notification';
 
-const scheduledTasks = new Map<number, cron.ScheduledTask>();
+const scheduledTasks = new Map<number, ScheduledTask>();
 const globalCronTaskKey = '__global_cron__';
 
 function getGlobalCron(): string {

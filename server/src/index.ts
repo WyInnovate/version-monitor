@@ -44,7 +44,7 @@ app.get('/api/latest-version', async (_req, res) => {
 
 const clientDistPath = path.join(__dirname, '../../client/dist');
 app.use(express.static(clientDistPath));
-app.get('*', (_req, res) => {
+app.get('/{*splat}', (_req, res) => {
   res.sendFile(path.join(clientDistPath, 'index.html'));
 });
 
