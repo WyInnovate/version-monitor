@@ -84,7 +84,7 @@ export function Settings() {
 
   const isEnabled = (channel: string) => {
     const key = `${channel}_enabled`;
-    return formData[key] !== 'false';
+    return formData[key] === 'true';
   };
 
   const handleToggleEnabled = async (channel: string, checked: boolean) => {

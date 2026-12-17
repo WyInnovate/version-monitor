@@ -177,18 +177,18 @@ export async function sendNotification(payload: NotificationPayload): Promise<vo
 
   const promises: Promise<void>[] = [];
 
-  if (config.webhook_enabled !== 'false' && config.webhook_url) {
+  if (config.webhook_enabled === 'true' && config.webhook_url) {
     promises.push(sendWebhook(config, payload).catch(console.error));
   }
 
-  if (config.ntfy_enabled !== 'false' && config.ntfy_url && config.ntfy_topic) {
+  if (config.ntfy_enabled === 'true' && config.ntfy_url && config.ntfy_topic) {
     promises.push(sendNtfy(config, payload).catch(console.error));
   }
 
   const vocechatEnabled = config.vocechat_url && config.vocechat_token &&
     ((config.vocechat_target_type === 'user' && config.vocechat_user) ||
      (config.vocechat_target_type !== 'user' && config.vocechat_channel));
-  if (config.vocechat_enabled !== 'false' && vocechatEnabled) {
+  if (config.vocechat_enabled === 'true' && vocechatEnabled) {
     promises.push(sendVocechat(config, payload).catch(console.error));
   }
 
@@ -208,18 +208,18 @@ export async function sendBatchNotification(payloads: NotificationPayload[]): Pr
 
   const promises: Promise<void>[] = [];
 
-  if (config.webhook_enabled !== 'false' && config.webhook_url) {
+  if (config.webhook_enabled === 'true' && config.webhook_url) {
     promises.push(sendBatchWebhook(config, payloads).catch(console.error));
   }
 
-  if (config.ntfy_enabled !== 'false' && config.ntfy_url && config.ntfy_topic) {
+  if (config.ntfy_enabled === 'true' && config.ntfy_url && config.ntfy_topic) {
     promises.push(sendBatchNtfy(config, payloads).catch(console.error));
   }
 
   const vocechatEnabled = config.vocechat_url && config.vocechat_token &&
     ((config.vocechat_target_type === 'user' && config.vocechat_user) ||
      (config.vocechat_target_type !== 'user' && config.vocechat_channel));
-  if (config.vocechat_enabled !== 'false' && vocechatEnabled) {
+  if (config.vocechat_enabled === 'true' && vocechatEnabled) {
     promises.push(sendBatchVocechat(config, payloads).catch(console.error));
   }
 
@@ -350,12 +350,12 @@ export async function sendTestNotification(channel?: string, templates?: Record<
 
   console.log('Testing notification, channel:', channel);
 
-  if (shouldTest('webhook') && config.webhook_enabled !== 'false' && config.webhook_url) {
+  if (shouldTest('webhook') && config.webhook_enabled === 'true' && config.webhook_url) {
     console.log('Sending webhook test to:', config.webhook_url);
     promises.push(sendWebhook(config, testPayload).catch(e => { errors.push(`Webhook: ${e.message}`); }));
   }
 
-  if (shouldTest('ntfy') && config.ntfy_enabled !== 'false' && config.ntfy_url && config.ntfy_topic) {
+  if (shouldTest('ntfy') && config.ntfy_enabled === 'true' && config.ntfy_url && config.ntfy_topic) {
     console.log('Sending ntfy test to:', `${config.ntfy_url}/${config.ntfy_topic}`);
     promises.push(sendNtfy(config, testPayload).catch(e => { errors.push(`ntfy: ${e.message}`); }));
   }
@@ -364,7 +364,7 @@ export async function sendTestNotification(channel?: string, templates?: Record<
     const vocechatEnabled = config.vocechat_url && config.vocechat_token &&
       ((config.vocechat_target_type === 'user' && config.vocechat_user) ||
        (config.vocechat_target_type !== 'user' && config.vocechat_channel));
-    if (config.vocechat_enabled !== 'false' && vocechatEnabled) {
+    if (config.vocechat_enabled === 'true' && vocechatEnabled) {
       console.log('Sending VoceChat test to:', config.vocechat_url);
       promises.push(sendVocechat(config, testPayload).catch(e => { errors.push(`VoceChat: ${e.message}`); }));
     }
