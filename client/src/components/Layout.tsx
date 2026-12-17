@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { LayoutDashboard, GitBranch, Settings, PanelLeftClose, PanelLeft, Menu, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -175,7 +175,9 @@ export function Layout() {
           </Link>
         </div>
         <div className="container mx-auto p-4 md:p-6 min-h-full">
-          <Outlet />
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>
