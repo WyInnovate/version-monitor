@@ -2,25 +2,22 @@ FROM node:24-alpine AS base
 
 FROM base AS deps
 WORKDIR /app
-COPY server/package.json server/package-lock.json* ./server/
-COPY client/package.json client/package-lock.json* ./client/
-WORKDIR /app/server
+COPY package.json package-lock.json ./
+COPY server/package.json ./server/
+COPY client/package.json ./client/
 RUN apk add --no-cache python3 make g++ \
     && npm ci \
     && apk del python3 make g++
-WORKDIR /app/client
-RUN npm ci
 
 FROM base AS builder
 WORKDIR /app
-COPY --from=deps /app/server/node_modules ./server/node_modules
-COPY --from=deps /app/client/node_modules ./client/node_modules
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json package-lock.json ./
 COPY server/ ./server/
 COPY client/ ./client/
 COPY README.md README.zh.md ./
-RUN cd server && npm run build \
-    && npm prune --production
-RUN cd client && npm run build
+RUN npm run build \
+    && npm prune --omit=dev
 
 FROM base AS runner
 RUN apk add --no-cache su-exec \
@@ -29,7 +26,7 @@ RUN apk add --no-cache su-exec \
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /app/server/dist ./server/dist
-COPY --from=builder /app/server/node_modules ./server/node_modules
+COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/server/package.json ./server/
 COPY --from=builder /app/client/dist ./client/dist
 COPY --from=builder /app/README.md /app/README.zh.md ./

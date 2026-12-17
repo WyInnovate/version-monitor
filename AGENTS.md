@@ -2,17 +2,17 @@
 
 ## Project Structure
 
-Two-package monorepo (not a workspace). Root `package.json` orchestrates `server/` and `client/`.
+Two-package npm workspaces monorepo. Root `package.json` orchestrates `server/` and `client/`.
 
 - `server/` — Express + TypeScript backend. Entry: `server/src/index.ts` → `server/dist/index.js`
-- `client/` — React 18 + Vite + Tailwind frontend. Entry: `client/src/main.tsx`
+- `client/` — React 19 + Vite 8 + Tailwind 4 frontend. Entry: `client/src/main.tsx`
 - `data/` — SQLite database file (`version-monitor.db`), gitignored
 
 ## Commands
 
 ```bash
-# Install (3 separate installs, no workspaces)
-npm install && cd server && npm install && cd ../client && npm install
+# Install (npm workspaces, dependencies hoisted to root node_modules)
+npm install
 
 # Development (from root)
 npm run dev        # concurrently starts server (:3000) and client (:5173)
@@ -48,7 +48,7 @@ No root-level lint, typecheck, or test commands exist. Only `client/` has a `lin
 ## Gotchas
 
 - **DB schema is defined in two places**: Drizzle schema (`server/src/db/schema.ts`) AND raw SQL in `initializeDatabase()` (`server/src/db/index.ts`). Both must be kept in sync when changing tables.
-- **Dependencies are not hoisted**: install in root, `server/`, and `client/` separately. The Dockerfile copies each `node_modules/` independently.
+- **npm workspaces**: all dependencies are hoisted to root `node_modules/`; run `npm install` only at the repo root. `overrides` and `allowScripts` must be declared in the root `package.json` (workspace-level fields are ignored). The Dockerfile runs a single root `npm ci` and copies the hoisted `node_modules/`.
 - **Server tsconfig**: `module: "commonjs"`, output to `server/dist/`
 - **Client tsconfig**: `noUnusedLocals` and `noUnusedParameters` are strict. Unused imports will fail the build.
 - **Client path alias**: `@/` maps to `client/src/` (configured in both `vite.config.ts` and `tsconfig.json`).

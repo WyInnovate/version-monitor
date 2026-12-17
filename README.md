@@ -94,7 +94,7 @@ docker compose up -d --build
 
 #### Prerequisites
 
-- Node.js 20+
+- Node.js 22+
 - npm
 
 #### Steps
@@ -102,8 +102,6 @@ docker compose up -d --build
 1. Install dependencies:
 ```bash
 npm install
-cd server && npm install
-cd ../client && npm install
 ```
 
 2. Start the development server:

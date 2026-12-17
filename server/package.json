@@ -28,11 +28,5 @@
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.19.2",
     "typescript": "^7.0.2"
-  },
-  "overrides": {
-    "qs": "^6.17.2"
-  },
-  "allowScripts": {
-    "better-sqlite3@13.2.0": true
   }
 }

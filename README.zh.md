@@ -93,7 +93,7 @@ docker compose up -d --build
 ### 手动安装
 
 **前置要求：**
-- Node.js 20+
+- Node.js 22+
 - npm
 
 **步骤：**
@@ -101,8 +101,6 @@ docker compose up -d --build
 1. 安装依赖：
 ```bash
 npm install
-cd server && npm install
-cd ../client && npm install
 ```
 
 2. 启动开发服务器：
