@@ -16,6 +16,11 @@
     "hidePassword": "隐藏密码"
   },
   "nav": {
+    "menu": "导航",
+    "openMenu": "打开菜单",
+    "closeMenu": "关闭菜单",
+    "collapseSidebar": "收起侧边栏",
+    "expandSidebar": "展开侧边栏",
     "dashboard": "仪表盘",
     "repositories": "仓库",
     "settings": "设置",
@@ -55,6 +60,7 @@
     "upToDate": "已是最新",
     "never": "从未",
     "markUpdated": "标记已更新",
+    "checkNow": "立即检查",
     "confirmDelete": "确定要移除 {name} 吗？",
     "addSuccess": "仓库添加成功",
     "addFailed": "添加仓库失败",

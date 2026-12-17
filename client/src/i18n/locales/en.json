@@ -16,6 +16,11 @@
     "hidePassword": "Hide password"
   },
   "nav": {
+    "menu": "Navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
     "dashboard": "Dashboard",
     "repositories": "Repositories",
     "settings": "Settings",
@@ -55,6 +60,7 @@
     "upToDate": "Up to Date",
     "never": "Never",
     "markUpdated": "Mark Updated",
+    "checkNow": "Check now",
     "confirmDelete": "Are you sure you want to remove {name}?",
     "addSuccess": "Repository added successfully",
     "addFailed": "Failed to add repository",

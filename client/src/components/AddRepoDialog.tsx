@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,14 +48,12 @@ export function AddRepoDialog({ onSubmit, globalCron }: AddRepoDialogProps) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          {t('repos.addRepo')}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
+    <>
+      <Button onClick={() => setOpen(true)}>
+        <Plus className="mr-2 h-4 w-4" />
+        {t('repos.addRepo')}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>{t('addRepoDialog.title')}</DialogTitle>
@@ -69,6 +65,7 @@ export function AddRepoDialog({ onSubmit, globalCron }: AddRepoDialogProps) {
                 <Label htmlFor="owner">{t('addRepoDialog.owner')}</Label>
                 <Input
                   id="owner"
+                  name="owner"
                   placeholder={t('addRepoDialog.ownerPlaceholder')}
                   value={owner}
                   onChange={(e) => setOwner(e.target.value)}
@@ -79,6 +76,7 @@ export function AddRepoDialog({ onSubmit, globalCron }: AddRepoDialogProps) {
                 <Label htmlFor="repo">{t('addRepoDialog.repo')}</Label>
                 <Input
                   id="repo"
+                  name="repo"
                   placeholder={t('addRepoDialog.repoPlaceholder')}
                   value={repo}
                   onChange={(e) => setRepo(e.target.value)}
@@ -99,6 +97,7 @@ export function AddRepoDialog({ onSubmit, globalCron }: AddRepoDialogProps) {
                 <Label htmlFor="cron">{t('addRepoDialog.cronExpression')}</Label>
                 <Input
                   id="cron"
+                  name="cron"
                   placeholder="0 */6 * * *"
                   value={cronExpression}
                   onChange={(e) => setCronExpression(e.target.value)}
@@ -126,7 +125,7 @@ export function AddRepoDialog({ onSubmit, globalCron }: AddRepoDialogProps) {
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </Dialog>
+    </>
   );
 }

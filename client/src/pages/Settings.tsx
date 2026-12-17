@@ -4,14 +4,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useSettingsStore } from '@/stores';
 import { toast } from '@/components/ui/toast';
 import { useI18nStore } from '@/i18n';
-import { Copy, Check, Eye, EyeOff } from 'lucide-react';
+import { Copy, Check, Eye, EyeOff, Info, ChevronDown } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export function Settings() {
   const { settings, defaults, fetchSettings, fetchDefaults, updateSettings, testNotification } = useSettingsStore();
@@ -21,6 +20,7 @@ export function Settings() {
   const [testLoading, setTestLoading] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState<Record<string, boolean>>({});
+  const [templatePreviewKey, setTemplatePreviewKey] = useState<string | null>(null);
 
   useEffect(() => {
     fetchSettings();
@@ -310,8 +310,7 @@ export function Settings() {
   ];
 
   return (
-    <TooltipProvider>
-      <div className="space-y-4 md:space-y-6">
+    <div className="space-y-4 md:space-y-6">
         <h1 className="text-2xl md:text-3xl font-bold">{t('settings.title')}</h1>
 
         <Card>
@@ -374,54 +373,57 @@ export function Settings() {
                       <div className="flex items-center gap-2">
                         <Label htmlFor={setting.key}>{setting.label}</Label>
                         {isTemplateField(setting.key) && defaults[setting.key] && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 w-6 p-0"
-                                onClick={() => handleCopy(setting.key)}
-                              >
-                                {copiedKey === setting.key ? (
-                                  <Check className="h-3 w-3 text-green-500" />
-                                ) : (
-                                  <Copy className="h-3 w-3" />
-                                )}
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="right" className="max-w-md">
-                              <div className="space-y-2">
-                                <div className="flex items-center justify-between gap-4">
-                                  <span className="text-xs font-medium">{t('settings.viewDefaultTemplate')}</span>
-                                </div>
-                                <pre className="text-xs whitespace-pre-wrap break-all font-mono bg-muted p-2 rounded">
-                                  {defaults[setting.key]}
-                                </pre>
-                              </div>
-                            </TooltipContent>
-                          </Tooltip>
+                          <>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0"
+                              onClick={() => handleCopy(setting.key)}
+                              aria-label={t('settings.copyTemplate')}
+                              title={t('settings.copyTemplate')}
+                            >
+                              {copiedKey === setting.key ? (
+                                <Check className="h-3 w-3 text-green-500" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0"
+                              onClick={() => setTemplatePreviewKey(setting.key)}
+                              aria-label={t('settings.viewDefaultTemplate')}
+                              title={t('settings.viewDefaultTemplate')}
+                            >
+                              <Info className="h-3 w-3" />
+                            </Button>
+                          </>
                         )}
                       </div>
                       {setting.type === 'select' ? (
-                        <Select
-                          value={getValue(setting.key)}
-                          onValueChange={(value) => handleChange(setting.key, value)}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder={setting.placeholder || t('common.select')} />
-                          </SelectTrigger>
-                          <SelectContent>
+                        <div className="relative">
+                          <select
+                            id={setting.key}
+                            name={setting.key}
+                            value={getValue(setting.key)}
+                            onChange={(e) => handleChange(setting.key, e.target.value)}
+                            className="flex h-10 w-full appearance-none rounded-md border border-input bg-background px-3 py-2 pr-9 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
                             {setting.options?.map((opt) => (
-                              <SelectItem key={opt} value={opt}>
+                              <option key={opt} value={opt}>
                                 {opt}
-                              </SelectItem>
+                              </option>
                             ))}
-                          </SelectContent>
-                        </Select>
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50" />
+                        </div>
                       ) : setting.type === 'textarea' ? (
                         <textarea
                           id={setting.key}
+                          name={setting.key}
                           className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 font-mono"
                           placeholder={setting.placeholder}
                           value={getValue(setting.key)}
@@ -431,7 +433,9 @@ export function Settings() {
                         <div className="relative">
                           <Input
                             id={setting.key}
+                            name={setting.key}
                             type={setting.type === 'password' && showPassword[setting.key] ? 'text' : setting.type}
+                            autoComplete={setting.type === 'password' ? (setting.key === 'access_password' ? 'new-password' : 'off') : undefined}
                             placeholder={setting.placeholder}
                             value={getValue(setting.key)}
                             onChange={(e) => handleChange(setting.key, e.target.value)}
@@ -443,6 +447,7 @@ export function Settings() {
                               variant="ghost"
                               size="sm"
                               className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                              aria-label={showPassword[setting.key] ? t('common.hidePassword') : t('common.showPassword')}
                               onClick={() => setShowPassword(prev => ({ ...prev, [setting.key]: !prev[setting.key] }))}
                             >
                               {showPassword[setting.key] ? (
@@ -467,7 +472,7 @@ export function Settings() {
         </form>
 
         {isDirty && (
-          <div className="fixed bottom-4 right-4 z-[101] flex items-center gap-3 rounded-lg border bg-background p-4 shadow-lg animate-in slide-in-from-bottom-2 fade-in-0">
+          <div className="animate-slide-up-fade fixed bottom-4 right-4 z-[101] flex items-center gap-3 rounded-lg border bg-background p-4 shadow-lg">
             <span className="text-sm font-medium">{t('settings.unsavedChanges')}</span>
             <Button size="sm" disabled={loading} onClick={handleSave}>
               {loading ? t('settings.saving') : t('common.save')}
@@ -477,7 +482,20 @@ export function Settings() {
             </Button>
           </div>
         )}
+
+        <Dialog
+          open={templatePreviewKey !== null}
+          onOpenChange={(open) => {
+            if (!open) setTemplatePreviewKey(null);
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{t('settings.viewDefaultTemplate')}</DialogTitle>
+          </DialogHeader>
+          <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-3 font-mono text-xs">
+            {templatePreviewKey ? defaults[templatePreviewKey] : ''}
+          </pre>
+        </Dialog>
       </div>
-    </TooltipProvider>
   );
 }

@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { Layout } from '@/components/Layout';
 import { Toaster } from '@/components/ui/toast';
