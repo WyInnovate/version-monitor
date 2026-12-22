@@ -40,15 +40,14 @@ A web application to monitor GitHub repository releases. Get notified when new v
 ## Tech Stack
 
 ### Backend
-- Node.js + TypeScript
-- Express.js
-- Drizzle ORM + better-sqlite3
-- node-cron
-- @octokit/rest
-- Zod
+- Go
+- net/http
+- modernc.org/sqlite (pure Go SQLite driver)
+- robfig/cron
+- GitHub REST API
 
 ### Frontend
-- React 18 + TypeScript
+- React 19 + TypeScript
 - Vite
 - Tailwind CSS + shadcn/ui
 - Zustand
@@ -94,6 +93,7 @@ docker compose up -d --build
 
 #### Prerequisites
 
+- Go 1.26+
 - Node.js 22+
 - npm
 
@@ -121,7 +121,7 @@ npm run build
 npm start
 ```
 
-Open http://localhost:3000 (Express serves both API and frontend static files)
+Open http://localhost:3000 (the Go server serves both API and frontend static files)
 
 ## Usage
 

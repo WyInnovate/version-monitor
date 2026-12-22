@@ -40,15 +40,14 @@
 ## 技术栈
 
 ### 后端
-- Node.js + TypeScript
-- Express.js
-- Drizzle ORM + better-sqlite3
-- node-cron
-- @octokit/rest
-- Zod
+- Go
+- net/http
+- modernc.org/sqlite（纯 Go SQLite 驱动）
+- robfig/cron
+- GitHub REST API
 
 ### 前端
-- React 18 + TypeScript
+- React 19 + TypeScript
 - Vite
 - Tailwind CSS + shadcn/ui
 - Zustand
@@ -93,6 +92,7 @@ docker compose up -d --build
 ### 手动安装
 
 **前置要求：**
+- Go 1.26+
 - Node.js 22+
 - npm
 
@@ -119,7 +119,7 @@ npm run build
 npm start
 ```
 
-打开 http://localhost:3000（Express 同时提供 API 和前端静态文件）
+打开 http://localhost:3000（Go 服务同时提供 API 和前端静态文件）
 
 ## 使用说明
 
