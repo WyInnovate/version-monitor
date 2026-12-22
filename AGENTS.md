@@ -59,7 +59,7 @@ No root-level lint or test commands exist. Only `client/` has a `lint` script.
 - **Schema and default settings live in `Store.Initialize()`** (`server/internal/store/store.go`); keep the `CREATE TABLE` statements, migrations and default settings list in sync when changing tables.
 - **Frontend still needs Node to build**; the Go runtime only serves the compiled `client/dist`.
 - **npm workspaces**: `client/` is the only workspace; dependencies are hoisted to root `node_modules/`; run `npm install` only at the repo root. `overrides` must be declared in the root `package.json` (workspace-level fields are ignored). The Dockerfile runs a single root `npm ci` and builds the client in its own stage.
-- **Server build**: `go.mod` targets Go 1.26+; Docker build stage uses `docker.cnb.cool/wyinnovate/docker-sync/golang:1.27-alpine` with `GOPROXY` defaulting to `https://goproxy.cn,direct` (override with `--build-arg GOPROXY=...`).
+- **Server build**: `go.mod` targets Go 1.26+; Docker build stage uses `docker.cnb.cool/wyinnovate/docker-sync/golang:1.27-alpine` with `GOPROXY` defaulting to `https://goproxy.cn,direct` (override with `--build-arg GOPROXY=...`). Builder stages run on `$BUILDPLATFORM` and the server is cross-compiled via `TARGETOS`/`TARGETARCH`, so ARM images can be built with `docker buildx build --platform linux/arm64` without emulating the frontend/Go build.
 - **Version**: `GET /api/status` reads `version` from root `package.json` at startup (can override with `-ldflags "-X main.version=x.y.z"`).
 - **Client tsconfig**: `noUnusedLocals` and `noUnusedParameters` are strict. Unused imports will fail the build.
 - **Client path alias**: `@/` maps to `client/src/` (configured in both `vite.config.ts` and `tsconfig.json`).

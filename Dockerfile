@@ -1,4 +1,4 @@
-FROM node:24-alpine AS client-builder
+FROM --platform=$BUILDPLATFORM node:24-alpine AS client-builder
 WORKDIR /app
 ARG NPM_REGISTRY=https://repo.huaweicloud.com/repository/npm/
 ENV npm_config_registry=$NPM_REGISTRY
@@ -8,15 +8,22 @@ RUN npm ci
 COPY client/ ./client/
 RUN npm run build:client
 
-FROM docker.cnb.cool/wyinnovate/docker-sync/golang:1.27-alpine AS server-builder
+FROM --platform=$BUILDPLATFORM docker.cnb.cool/wyinnovate/docker-sync/golang:1.27-alpine AS server-builder
 WORKDIR /app/server
 ARG GOPROXY=https://goproxy.cn,direct
 ENV GOPROXY=$GOPROXY \
     CGO_ENABLED=0
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server/ ./
-RUN go build -trimpath -ldflags="-s -w" -o /out/version-monitor .
+RUN case "$TARGETARCH" in \
+      arm) export GOARM="${TARGETVARIANT#v}" ;; \
+      *) unset GOARM ;; \
+    esac; \
+    GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/version-monitor .
 
 FROM alpine:3.22 AS runner
 RUN apk add --no-cache ca-certificates su-exec \
