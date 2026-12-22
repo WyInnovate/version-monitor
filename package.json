@@ -13,7 +13,7 @@
     "build": "npm run build:server && npm run build:client",
     "build:server": "cd server && go build -o dist/version-monitor .",
     "build:client": "cd client && npm run build",
-    "start": "./server/dist/version-monitor"
+    "start": "cd server && ./dist/version-monitor"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

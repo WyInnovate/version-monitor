@@ -55,7 +55,7 @@ No root-level lint or test commands exist. Only `client/` has a `lint` script.
 ## Gotchas
 
 - **SQLite driver is pure Go** (`modernc.org/sqlite`): builds with `CGO_ENABLED=0` and cross-compiles without a C toolchain.
-- **DB path is relative to the working directory** (`data/version-monitor.db`), overridable with `DATA_DIR`. Docker runs with `WORKDIR /app` and mounts `./data:/app/data`.
+- **DB path is relative to the working directory** (`data/version-monitor.db`), overridable with `DATA_DIR`. Docker runs with `WORKDIR /app` and mounts `./data:/app/data`; `npm run dev` and `npm start` run from `server/`, so the DB lives at `server/data/version-monitor.db`.
 - **Schema and default settings live in `Store.Initialize()`** (`server/internal/store/store.go`); keep the `CREATE TABLE` statements, migrations and default settings list in sync when changing tables.
 - **Frontend still needs Node to build**; the Go runtime only serves the compiled `client/dist`.
 - **npm workspaces**: `client/` is the only workspace; dependencies are hoisted to root `node_modules/`; run `npm install` only at the repo root. `overrides` must be declared in the root `package.json` (workspace-level fields are ignored). The Dockerfile runs a single root `npm ci` and builds the client in its own stage.
