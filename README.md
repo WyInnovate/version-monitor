@@ -14,7 +14,7 @@ A web application to monitor GitHub repository releases. Get notified when new v
 - Global cron schedule & per-repo custom cron schedule
 - Dark/Light/System theme support
 - Multi-language support (English, 简体中文)
-- Notifications via Webhook, ntfy, and VoceChat
+- Notifications via Webhook, ntfy, VoceChat, and ServerChan Max
 - Custom HTTP method & headers for each notification channel
 - Message template with variable substitution
 - Test notification sending
@@ -158,11 +158,14 @@ Configure one or more notification channels in Settings:
 - **Webhook**: Send HTTP request to a URL when new release is detected
 - **ntfy**: Push notifications via ntfy.sh
 - **VoceChat**: Send notifications to a VoceChat channel or user
+- **ServerChan Max**: Push notifications via [Server酱 Max](https://doc.max.ft07.com/api/) using a `scx-` SendKey
 
-Each channel supports:
+Webhook, ntfy, and VoceChat support:
 - Custom HTTP method (GET/POST)
 - Custom request headers
 - Custom message body template
+
+ServerChan Max supports custom title/message templates and optional tags.
 
 #### Template Variables
 

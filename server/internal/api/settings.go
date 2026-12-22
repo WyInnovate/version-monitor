@@ -17,9 +17,11 @@ func (a *API) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) handleGetDefaults(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{
-		"webhook_body":  notification.DefaultWebhookBody,
-		"ntfy_body":     notification.DefaultNtfyBody,
-		"vocechat_body": notification.DefaultVocechatBody,
+		"webhook_body":     notification.DefaultWebhookBody,
+		"ntfy_body":        notification.DefaultNtfyBody,
+		"vocechat_body":    notification.DefaultVocechatBody,
+		"serverchan_title": notification.DefaultServerchanTitle,
+		"serverchan_body":  notification.DefaultServerchanBody,
 	})
 }
 

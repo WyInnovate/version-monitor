@@ -46,7 +46,7 @@ No root-level lint or test commands exist. Only `client/` has a `lint` script.
 - API routes: `server/internal/api/` (`auth.go`, `repos.go`, `settings.go`, `misc.go`)
 - Background scheduler: `server/internal/scheduler/scheduler.go` (robfig/cron)
 - GitHub API: `server/internal/github/github.go` (net/http)
-- Notifications: `server/internal/notification/notification.go` (webhook, ntfy, VoceChat)
+- Notifications: `server/internal/notification/notification.go` (webhook, ntfy, VoceChat, ServerChan Max)
 - Database: `server/internal/store/store.go` (schema, migrations, settings seeding)
 - Client state: Zustand stores in `client/src/stores/`
 - UI: shadcn/ui components in `client/src/components/ui/`

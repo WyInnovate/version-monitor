@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -38,6 +40,14 @@ const defaultMdBody = `- **{repo_full}:** *{local_ver}* **→ [{latest_ver}]({re
 
 const DefaultNtfyBody = defaultMdBody
 const DefaultVocechatBody = defaultMdBody
+const DefaultServerchanTitle = `New Release: {repo_full}`
+const DefaultServerchanBody = defaultMdBody
+
+var serverchanEndpoint = func(uid string) string {
+	return fmt.Sprintf("https://%s.max.ft07.com/v1/send", uid)
+}
+
+var serverchanSendKeyPattern = regexp.MustCompile(`^scx-(\d+)-.+$`)
 
 type Service struct {
 	store *store.Store
@@ -288,6 +298,169 @@ func vocechatConfigured(config map[string]string) bool {
 	return config["vocechat_channel"] != ""
 }
 
+func serverchanConfigured(config map[string]string) bool {
+	return strings.TrimSpace(config["serverchan_sendkey"]) != ""
+}
+
+func parseServerchanKey(sendKey string) (string, string, error) {
+	key := strings.TrimSpace(sendKey)
+	matches := serverchanSendKeyPattern.FindStringSubmatch(key)
+	if len(matches) < 2 {
+		return "", "", errors.New("Invalid SendKey format: expected scx-<uid>-<key>")
+	}
+	return matches[1], key, nil
+}
+
+func retryAfterDelay(value string) (time.Duration, bool) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0, false
+	}
+	if seconds, err := strconv.Atoi(value); err == nil {
+		if seconds < 0 {
+			return 0, false
+		}
+		return time.Duration(seconds) * time.Second, true
+	}
+	if t, err := http.ParseTime(value); err == nil {
+		delay := time.Until(t)
+		if delay < 0 {
+			delay = 0
+		}
+		return delay, true
+	}
+	return 0, false
+}
+
+func extractServerchanError(body []byte) string {
+	var payload map[string]any
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return ""
+	}
+	for _, key := range []string{"code", "error", "message"} {
+		value, ok := payload[key]
+		if !ok {
+			continue
+		}
+		switch v := value.(type) {
+		case string:
+			if v != "" {
+				return v
+			}
+		case map[string]any:
+			for _, nestedKey := range []string{"code", "message", "error"} {
+				if s, ok := v[nestedKey].(string); ok && s != "" {
+					return s
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func (s *Service) postServerchan(ctx context.Context, sendKey, title, desp, tags string) error {
+	uid, key, err := parseServerchanKey(sendKey)
+	if err != nil {
+		return err
+	}
+
+	payload := map[string]any{
+		"title": title,
+		"desp":  desp,
+	}
+	if strings.TrimSpace(tags) != "" {
+		payload["tags"] = strings.TrimSpace(tags)
+	}
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+
+	endpoint := serverchanEndpoint(uid)
+	for attempt := 0; attempt < 2; attempt++ {
+		reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, endpoint, bytes.NewReader(data))
+		if err != nil {
+			cancel()
+			return fmt.Errorf("Network error: %v", err)
+		}
+		req.Header.Set("Authorization", "Bearer "+key)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("User-Agent", "version-monitor")
+
+		resp, err := s.http.Do(req)
+		if err != nil {
+			cancel()
+			return fmt.Errorf("Network error: %v", err)
+		}
+		body, readErr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		resp.Body.Close()
+		requestID := resp.Header.Get("X-Request-ID")
+		cancel()
+
+		if readErr != nil {
+			return fmt.Errorf("Network error: %v", readErr)
+		}
+		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+			return nil
+		}
+		if resp.StatusCode == http.StatusTooManyRequests && attempt == 0 {
+			if wait, ok := retryAfterDelay(resp.Header.Get("Retry-After")); ok && wait <= 10*time.Second {
+				timer := time.NewTimer(wait)
+				select {
+				case <-ctx.Done():
+					timer.Stop()
+					return ctx.Err()
+				case <-timer.C:
+					continue
+				}
+			}
+		}
+
+		detail := extractServerchanError(body)
+		if detail == "" {
+			detail = http.StatusText(resp.StatusCode)
+			if idx := strings.IndexByte(resp.Status, ' '); idx >= 0 {
+				detail = resp.Status[idx+1:]
+			}
+		}
+		if requestID != "" {
+			return fmt.Errorf("HTTP %d: %s (request_id: %s)", resp.StatusCode, detail, requestID)
+		}
+		return fmt.Errorf("HTTP %d: %s", resp.StatusCode, detail)
+	}
+	return errors.New("ServerChan request failed")
+}
+
+func (s *Service) sendServerchan(ctx context.Context, config map[string]string, payload Payload) error {
+	titleTemplate := config["serverchan_title"]
+	if titleTemplate == "" {
+		titleTemplate = DefaultServerchanTitle
+	}
+	bodyTemplate := config["serverchan_body"]
+	if bodyTemplate == "" {
+		bodyTemplate = DefaultServerchanBody
+	}
+	title := renderTemplate(titleTemplate, payload)
+	desp := renderTemplate(bodyTemplate, payload)
+	return s.postServerchan(ctx, config["serverchan_sendkey"], title, desp, config["serverchan_tags"])
+}
+
+func (s *Service) sendBatchServerchan(ctx context.Context, config map[string]string, payloads []Payload) error {
+	bodyTemplate := config["serverchan_body"]
+	if bodyTemplate == "" {
+		bodyTemplate = DefaultServerchanBody
+	}
+	rendered := make([]string, 0, len(payloads))
+	for _, payload := range payloads {
+		rendered = append(rendered, renderTemplate(bodyTemplate, payload))
+	}
+	title := fmt.Sprintf("New Releases (%d repos)", len(payloads))
+	desp := strings.Join(rendered, "\n\n")
+	return s.postServerchan(ctx, config["serverchan_sendkey"], title, desp, config["serverchan_tags"])
+}
+
 func (s *Service) SendNotification(payload Payload) {
 	config, err := s.store.GetAllSettings()
 	if err != nil {
@@ -315,6 +488,9 @@ func (s *Service) SendNotification(payload Payload) {
 	}
 	if config["vocechat_enabled"] == "true" && vocechatConfigured(config) {
 		run("VoceChat", func() error { return s.sendVocechat(ctx, config, payload) })
+	}
+	if config["serverchan_enabled"] == "true" && serverchanConfigured(config) {
+		run("ServerChan", func() error { return s.sendServerchan(ctx, config, payload) })
 	}
 	wg.Wait()
 }
@@ -354,6 +530,9 @@ func (s *Service) SendBatchNotification(payloads []Payload) {
 	}
 	if config["vocechat_enabled"] == "true" && vocechatConfigured(config) {
 		run("VoceChat", func() error { return s.sendBatchVocechat(ctx, config, payloads) })
+	}
+	if config["serverchan_enabled"] == "true" && serverchanConfigured(config) {
+		run("ServerChan", func() error { return s.sendBatchServerchan(ctx, config, payloads) })
 	}
 	wg.Wait()
 }
@@ -492,6 +671,12 @@ func (s *Service) SendTestNotification(channel string, templates map[string]stri
 		if v := templates["vocechat_body"]; v != "" {
 			config["vocechat_body"] = v
 		}
+		if v := templates["serverchan_title"]; v != "" {
+			config["serverchan_title"] = v
+		}
+		if v := templates["serverchan_body"]; v != "" {
+			config["serverchan_body"] = v
+		}
 	}
 
 	shouldTest := func(ch string) bool {
@@ -524,6 +709,9 @@ func (s *Service) SendTestNotification(channel string, templates map[string]stri
 	}
 	if shouldTest("vocechat") && config["vocechat_enabled"] == "true" && vocechatConfigured(config) {
 		run("VoceChat", func() error { return s.sendVocechat(ctx, config, testPayload) })
+	}
+	if shouldTest("serverchan") && config["serverchan_enabled"] == "true" && serverchanConfigured(config) {
+		run("ServerChan", func() error { return s.sendServerchan(ctx, config, testPayload) })
 	}
 
 	wg.Wait()

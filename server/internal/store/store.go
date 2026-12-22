@@ -169,6 +169,11 @@ func (s *Store) Initialize() error {
 		{Key: "vocechat_headers", Value: "", Description: "VoceChat request headers (Key: Value per line)"},
 		{Key: "vocechat_body", Value: "", Description: "VoceChat request body template"},
 		{Key: "vocechat_enabled", Value: "false", Description: "Whether VoceChat notifications are enabled"},
+		{Key: "serverchan_sendkey", Value: "", Description: "ServerChan Max SendKey (scx-...)"},
+		{Key: "serverchan_title", Value: "", Description: "ServerChan Max title template"},
+		{Key: "serverchan_body", Value: "", Description: "ServerChan Max message template"},
+		{Key: "serverchan_tags", Value: "", Description: "ServerChan Max tags (separated by |)"},
+		{Key: "serverchan_enabled", Value: "false", Description: "Whether ServerChan Max notifications are enabled"},
 		{Key: "global_cron", Value: "0 2 * * *", Description: "Global cron expression for repositories using global schedule"},
 		{Key: "access_password", Value: "", Description: "Access password for frontend authentication"},
 	}
@@ -211,7 +216,7 @@ func (s *Store) Initialize() error {
 					hasConfig = existingSettings["webhook_url"] != ""
 				case "ntfy":
 					hasConfig = existingSettings["ntfy_url"] != "" && existingSettings["ntfy_topic"] != ""
-				default:
+				case "vocechat":
 					if existingSettings["vocechat_target_type"] == "user" {
 						hasConfig = existingSettings["vocechat_user"] != ""
 					} else {
@@ -219,6 +224,8 @@ func (s *Store) Initialize() error {
 					}
 					hasConfig = existingSettings["vocechat_url"] != "" &&
 						existingSettings["vocechat_token"] != "" && hasConfig
+				case "serverchan":
+					hasConfig = existingSettings["serverchan_sendkey"] != ""
 				}
 				if hasConfig {
 					value = "true"

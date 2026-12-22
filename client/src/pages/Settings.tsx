@@ -35,7 +35,7 @@ export function Settings() {
     setFormData((prev) => ({ ...prev, [key]: value }));
   };
 
-  const toggleKeys = useMemo(() => ['webhook_enabled', 'ntfy_enabled', 'vocechat_enabled'], []);
+  const toggleKeys = useMemo(() => ['webhook_enabled', 'ntfy_enabled', 'vocechat_enabled', 'serverchan_enabled'], []);
 
   const isDirty = useMemo(() => {
     return Object.keys(formData).some((key) => {
@@ -54,6 +54,9 @@ export function Settings() {
         templates.ntfy_body = formData.ntfy_body || defaults.ntfy_body || '';
       } else if (channel === 'vocechat') {
         templates.vocechat_body = formData.vocechat_body || defaults.vocechat_body || '';
+      } else if (channel === 'serverchan') {
+        templates.serverchan_title = formData.serverchan_title || defaults.serverchan_title || '';
+        templates.serverchan_body = formData.serverchan_body || defaults.serverchan_body || '';
       }
       const result = await testNotification(channel, templates);
       if (result.errors && result.errors.length > 0) {
@@ -80,7 +83,7 @@ export function Settings() {
     }
   };
 
-  const isTemplateField = (key: string) => key.endsWith('_body');
+  const isTemplateField = (key: string) => key.endsWith('_body') || key === 'serverchan_title';
 
   const isEnabled = (channel: string) => {
     const key = `${channel}_enabled`;
@@ -304,6 +307,41 @@ export function Settings() {
           placeholder: t('settings.vocechatBodyPlaceholder'),
           description: t('settings.vocechatBodyHelp'),
           type: 'textarea' as const,
+        },
+      ],
+    },
+    {
+      title: t('settings.serverchan'),
+      description: t('settings.serverchanDesc'),
+      channel: 'serverchan',
+      settings: [
+        {
+          key: 'serverchan_sendkey',
+          label: t('settings.serverchanSendkey'),
+          placeholder: t('settings.serverchanSendkeyPlaceholder'),
+          description: t('settings.serverchanSendkeyHelp'),
+          type: 'password' as const,
+        },
+        {
+          key: 'serverchan_title',
+          label: t('settings.serverchanTitle'),
+          placeholder: t('settings.serverchanTitlePlaceholder'),
+          description: t('settings.serverchanTitleHelp'),
+          type: 'text' as const,
+        },
+        {
+          key: 'serverchan_body',
+          label: t('settings.serverchanBody'),
+          placeholder: t('settings.serverchanBodyPlaceholder'),
+          description: t('settings.serverchanBodyHelp'),
+          type: 'textarea' as const,
+        },
+        {
+          key: 'serverchan_tags',
+          label: t('settings.serverchanTags'),
+          placeholder: t('settings.serverchanTagsPlaceholder'),
+          description: t('settings.serverchanTagsHelp'),
+          type: 'text' as const,
         },
       ],
     },

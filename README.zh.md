@@ -14,7 +14,7 @@
 - 全局 cron 调度 & 每个仓库可自定义 cron 轮询周期
 - 支持浅色/深色/跟随系统主题切换
 - 支持多语言（English、简体中文）
-- 支持 Webhook、ntfy、VoceChat 通知
+- 支持 Webhook、ntfy、VoceChat、Server酱 Max 通知
 - 每个通知渠道支持自定义 HTTP 方法和请求头
 - 消息模板，支持变量替换
 - 测试通知发送
@@ -156,11 +156,14 @@ npm start
 - **Webhook**：检测到新版本时向指定 URL 发送 HTTP 请求
 - **ntfy**：通过 ntfy.sh 发送推送通知
 - **VoceChat**：向 VoceChat 频道或用户发送通知
+- **Server酱 Max**：使用 `scx-` 开头的 SendKey 通过 [Server酱 Max](https://doc.max.ft07.com/api/) 推送通知
 
-每个渠道支持：
+Webhook、ntfy、VoceChat 支持：
 - 自定义 HTTP 方法（GET/POST）
 - 自定义请求头
 - 自定义消息体模板
+
+Server酱 Max 支持自定义标题/消息模板和可选标签。
 
 #### 模板变量
 
