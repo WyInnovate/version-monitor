@@ -8,7 +8,7 @@ RUN npm ci
 COPY client/ ./client/
 RUN npm run build:client
 
-FROM golang:1.27-alpine AS server-builder
+FROM docker.cnb.cool/wyinnovate/docker-sync/golang:1.27-alpine AS server-builder
 WORKDIR /app/server
 ARG GOPROXY=https://goproxy.cn,direct
 ENV GOPROXY=$GOPROXY \
