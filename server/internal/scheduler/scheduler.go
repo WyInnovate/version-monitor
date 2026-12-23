@@ -153,23 +153,23 @@ func (s *Scheduler) UnscheduleRepo(repoID int64) {
 }
 
 func notificationPreviousVersion(repo *store.Repository, tagName string) (*string, bool) {
-	previousVersion := repo.LatestVersion
+	lastSeen := repo.LatestVersion
 	localVersion := repo.LocalVersion
 
-	prevTruthy := previousVersion != nil && *previousVersion != ""
-	localTruthy := localVersion != nil && *localVersion != ""
-	localEqualsTag := localVersion != nil && *localVersion == tagName
+	if localVersion != nil && *localVersion == tagName {
+		return nil, false
+	}
+	if lastSeen != nil && *lastSeen != "" && *lastSeen == tagName {
+		return nil, false
+	}
 
-	if prevTruthy && *previousVersion != tagName && !localEqualsTag {
-		return previousVersion, true
+	var previousVersion *string
+	if localVersion != nil && *localVersion != "" {
+		previousVersion = localVersion
+	} else if lastSeen != nil && *lastSeen != "" {
+		previousVersion = lastSeen
 	}
-	if localTruthy && *localVersion != tagName {
-		return localVersion, true
-	}
-	if !prevTruthy && !localTruthy {
-		return nil, true
-	}
-	return nil, false
+	return previousVersion, true
 }
 
 func (s *Scheduler) CheckRepo(repoID int64) (*store.Repository, error) {

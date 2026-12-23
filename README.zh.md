@@ -253,7 +253,7 @@ git push origin v1.0.0
     ↓
 定时轮询（全局 cron / 自定义 cron）→ 获取 latest release
     ↓
-local_version != latest_version → has_update = true + 发送通知
+latest_version 变化 → has_update = true + 发送一次通知
     ↓
 用户点击「已更新」→ local_version = latest_version → has_update = false
 ```
