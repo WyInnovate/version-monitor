@@ -18,26 +18,55 @@ interface AddRepoDialogProps {
   globalCron: string;
 }
 
+function parseGitHubRepo(input: string): { owner: string; repo: string } | null {
+  let value = input.trim();
+  if (!value) return null;
+
+  // git@github.com:owner/repo.git
+  const sshMatch = value.match(/^git@github\.com:(.+)$/i);
+  if (sshMatch) value = sshMatch[1];
+
+  // https://github.com/owner/repo
+  value = value.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '');
+  // Drop query string / hash
+  value = value.split(/[?#]/)[0];
+
+  const segments = value.split('/').filter(Boolean);
+  if (segments.length < 2) return null;
+
+  const owner = decodeURIComponent(segments[0]);
+  const repo = decodeURIComponent(segments[1]).replace(/\.git$/i, '');
+
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(owner)) return null;
+  if (!/^[A-Za-z0-9._-]+$/.test(repo) || repo === '.' || repo === '..') return null;
+
+  return { owner, repo };
+}
+
 export function AddRepoDialog({ onSubmit, globalCron }: AddRepoDialogProps) {
   const { t } = useI18nStore();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [owner, setOwner] = useState('');
-  const [repo, setRepo] = useState('');
+  const [repoInput, setRepoInput] = useState('');
   const [useGlobalCron, setUseGlobalCron] = useState(true);
   const [cronExpression, setCronExpression] = useState('0 */6 * * *');
   const [error, setError] = useState('');
 
+  const parsed = parseGitHubRepo(repoInput);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!parsed) {
+      setError(t('addRepoDialog.invalidRepoUrl'));
+      return;
+    }
     setLoading(true);
 
     try {
-      await onSubmit(owner, repo, useGlobalCron, useGlobalCron ? globalCron : cronExpression);
+      await onSubmit(parsed.owner, parsed.repo, useGlobalCron, useGlobalCron ? globalCron : cronExpression);
       setOpen(false);
-      setOwner('');
-      setRepo('');
+      setRepoInput('');
       setUseGlobalCron(true);
       setCronExpression('0 */6 * * *');
     } catch (err: any) {
@@ -60,29 +89,24 @@ export function AddRepoDialog({ onSubmit, globalCron }: AddRepoDialogProps) {
             <DialogDescription>{t('addRepoDialog.description')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="owner">{t('addRepoDialog.owner')}</Label>
-                <Input
-                  id="owner"
-                  name="owner"
-                  placeholder={t('addRepoDialog.ownerPlaceholder')}
-                  value={owner}
-                  onChange={(e) => setOwner(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="repo">{t('addRepoDialog.repo')}</Label>
-                <Input
-                  id="repo"
-                  name="repo"
-                  placeholder={t('addRepoDialog.repoPlaceholder')}
-                  value={repo}
-                  onChange={(e) => setRepo(e.target.value)}
-                  required
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="repoUrl">{t('addRepoDialog.repoUrl')}</Label>
+              <Input
+                id="repoUrl"
+                name="repoUrl"
+                placeholder={t('addRepoDialog.repoUrlPlaceholder')}
+                value={repoInput}
+                onChange={(e) => {
+                  setRepoInput(e.target.value);
+                  setError('');
+                }}
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                {parsed
+                  ? t('addRepoDialog.parsedRepo', { repo: `${parsed.owner}/${parsed.repo}` })
+                  : t('addRepoDialog.repoUrlHelp')}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <Checkbox
