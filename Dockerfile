@@ -1,42 +1,42 @@
-FROM node:24-alpine AS base
-
-FROM base AS deps
+FROM --platform=$BUILDPLATFORM node:24-alpine AS client-builder
 WORKDIR /app
 ARG NPM_REGISTRY=https://repo.huaweicloud.com/repository/npm/
-ARG NODE_DISTURL=https://repo.huaweicloud.com/nodejs
-ENV npm_config_registry=$NPM_REGISTRY \
-    NODEJS_ORG_MIRROR=$NODE_DISTURL
+ENV npm_config_registry=$NPM_REGISTRY
 COPY package.json package-lock.json ./
-COPY server/package.json ./server/
 COPY client/package.json ./client/
-RUN apk add --no-cache python3 make g++ \
-    && npm ci \
-    && apk del python3 make g++
-
-FROM base AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY package.json package-lock.json ./
-COPY server/ ./server/
+RUN npm ci
 COPY client/ ./client/
-COPY README.md README.zh.md ./
-RUN npm run build \
-    && npm prune --omit=dev
+RUN npm run build:client
 
-FROM base AS runner
-RUN apk add --no-cache su-exec \
+FROM --platform=$BUILDPLATFORM docker.cnb.cool/wyinnovate/docker-sync/golang:1.27-alpine AS server-builder
+WORKDIR /app/server
+ARG GOPROXY=https://goproxy.cn,direct
+ENV GOPROXY=$GOPROXY \
+    CGO_ENABLED=0
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
+COPY server/go.mod server/go.sum ./
+RUN go mod download
+COPY server/ ./
+RUN case "$TARGETARCH" in \
+      arm) export GOARM="${TARGETVARIANT#v}" ;; \
+      *) unset GOARM ;; \
+    esac; \
+    GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/version-monitor .
+
+FROM alpine:3.22 AS runner
+RUN apk add --no-cache ca-certificates su-exec \
     && addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 appuser
 WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=builder /app/server/dist ./server/dist
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/server/package.json ./server/
-COPY --from=builder /app/client/dist ./client/dist
-COPY --from=builder /app/README.md /app/README.zh.md ./
+ENV PORT=3000
+COPY --from=server-builder /out/version-monitor ./version-monitor
+COPY --from=client-builder /app/client/dist ./client/dist
+COPY package.json ./package.json
+COPY README.md README.zh.md ./
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 EXPOSE 3000
-ENV PORT=3000
 ENTRYPOINT ["/entrypoint.sh"]
-CMD ["node", "server/dist/index.js"]
+CMD ["./version-monitor"]

@@ -14,7 +14,7 @@
 - 全局 cron 调度 & 每个仓库可自定义 cron 轮询周期
 - 支持浅色/深色/跟随系统主题切换
 - 支持多语言（English、简体中文）
-- 支持 Webhook、ntfy、VoceChat 通知
+- 支持 Webhook、ntfy、VoceChat、Server酱 Max 通知
 - 每个通知渠道支持自定义 HTTP 方法和请求头
 - 消息模板，支持变量替换
 - 测试通知发送
@@ -40,15 +40,14 @@
 ## 技术栈
 
 ### 后端
-- Node.js + TypeScript
-- Express.js
-- Drizzle ORM + better-sqlite3
-- node-cron
-- @octokit/rest
-- Zod
+- Go
+- net/http
+- modernc.org/sqlite（纯 Go SQLite 驱动）
+- robfig/cron
+- GitHub REST API
 
 ### 前端
-- React 18 + TypeScript
+- React 19 + TypeScript
 - Vite
 - Tailwind CSS + shadcn/ui
 - Zustand
@@ -93,6 +92,7 @@ docker compose up -d --build
 ### 手动安装
 
 **前置要求：**
+- Go 1.26+
 - Node.js 22+
 - npm
 
@@ -119,7 +119,7 @@ npm run build
 npm start
 ```
 
-打开 http://localhost:3000（Express 同时提供 API 和前端静态文件）
+打开 http://localhost:3000（Go 服务同时提供 API 和前端静态文件）
 
 ## 使用说明
 
@@ -156,11 +156,14 @@ npm start
 - **Webhook**：检测到新版本时向指定 URL 发送 HTTP 请求
 - **ntfy**：通过 ntfy.sh 发送推送通知
 - **VoceChat**：向 VoceChat 频道或用户发送通知
+- **Server酱 Max**：使用 `scx-` 开头的 SendKey 通过 [Server酱 Max](https://doc.max.ft07.com/api/) 推送通知
 
-每个渠道支持：
+Webhook、ntfy、VoceChat 支持：
 - 自定义 HTTP 方法（GET/POST）
 - 自定义请求头
 - 自定义消息体模板
+
+Server酱 Max 支持自定义标题/消息模板和可选标签。
 
 #### 模板变量
 
@@ -250,7 +253,7 @@ git push origin v1.0.0
     ↓
 定时轮询（全局 cron / 自定义 cron）→ 获取 latest release
     ↓
-local_version != latest_version → has_update = true + 发送通知
+latest_version 变化 → has_update = true + 发送一次通知
     ↓
 用户点击「已更新」→ local_version = latest_version → has_update = false
 ```
